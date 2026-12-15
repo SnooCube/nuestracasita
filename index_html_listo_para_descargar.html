@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nuestro Rincón - Feliz Navidad</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Tipografías románticas y limpias -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Three.js y OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        :root {
+            --cream: #FDFBF7;
+            --sage: #5E7A61;
+            --sage-dark: #435945;
+            --wood: #8C6239;
+            --gold: #D4AF37;
+            --berry: #B83B3B;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--cream);
+            color: #2D332E;
+        }
+
+        .font-serif-title {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        .font-handwriting {
+            font-family: 'Caveat', cursive;
+        }
+
+        /* Animaciones navideñas y de entrada en bienvenida */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        @keyframes cardReveal {
+            0% {
+                opacity: 0;
+                transform: translateY(22px) scale(0.96);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0px) scale(1);
+            }
+        }
+
+        @keyframes fadeUpItem {
+            0% {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0px);
+            }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 10px 28px -5px rgba(94, 122, 97, 0.45); }
+            50% { box-shadow: 0 14px 36px -2px rgba(212, 175, 55, 0.55); }
+        }
+
+        @keyframes twinkleBulb {
+            0%, 100% { opacity: 0.45; transform: scale(0.92); }
+            50% { opacity: 1; transform: scale(1.15); }
+        }
+
+        @keyframes gentleSnow {
+            0% {
+                transform: translateY(-5vh) translateX(0px) rotate(0deg);
+                opacity: 0;
+            }
+            15% { opacity: 0.85; }
+            85% { opacity: 0.85; }
+            100% {
+                transform: translateY(105dvh) translateX(24px) rotate(180deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fallPetal {
+            0% {
+                transform: translateY(-10vh) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            15% { opacity: 0.85; }
+            85% { opacity: 0.85; }
+            100% {
+                transform: translateY(105vh) translateX(35px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .animate-float {
+            animation: floatSlow 5s ease-in-out infinite;
+        }
+
+        .animate-card-in {
+            animation: cardReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .animate-step-1 { opacity: 0; animation: fadeUpItem 0.7s ease-out 0.15s forwards; }
+        .animate-step-2 { opacity: 0; animation: fadeUpItem 0.7s ease-out 0.3s forwards; }
+        .animate-step-3 { opacity: 0; animation: fadeUpItem 0.7s ease-out 0.45s forwards; }
+
+        .btn-glow {
+            opacity: 1 !important;
+            animation: pulseGlow 3s infinite;
+        }
+
+        .fairy-bulb {
+            animation: twinkleBulb 2.2s ease-in-out infinite;
+        }
+
+        .petal {
+            position: fixed;
+            top: -5%;
+            pointer-events: none;
+            z-index: 45;
+            animation: fallPetal linear infinite;
+        }
+
+        .snow-dot {
+            position: absolute;
+            top: -12px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(212,175,55,0.3) 100%);
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+            pointer-events: none;
+            animation: gentleSnow linear infinite;
+        }
+
+        /* Canvas 3D ocupa toda la pantalla */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100dvh;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* Transiciones de pantallas */
+        .screen-layer {
+            transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .screen-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.03);
+        }
+
+        /* Efecto cristal esmerilado suave */
+        .glass-pill {
+            background: rgba(253, 251, 247, 0.84);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+        }
+
+        .glass-dark {
+            background: rgba(20, 26, 38, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #F8FAFC;
+        }
+
+        /* Polaroid Card */
+        .polaroid-shadow {
+            box-shadow: 0 25px 60px -12px rgba(28, 35, 30, 0.35), 0 0 0 1px rgba(0,0,0,0.04);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =====================================================================
+         PANTALLA 1: BIENVENIDA (Epílogo navideño animado)
+    ====================================================================== -->
+    <section id="welcome-screen" class="screen-layer fixed inset-0 z-30 flex flex-col items-center justify-center p-4 sm:p-6 text-center bg-gradient-to-b from-[#FAF5EB] via-[#F4ECDC] to-[#E6DEC8] overflow-y-auto">
+        
+        <!-- Guirnalda superior sutil de lucecitas navideñas cálidas -->
+        <div class="absolute top-0 left-0 right-0 flex justify-around items-center px-3 pt-2 pointer-events-none">
+            <span class="fairy-bulb w-2.5 h-2.5 rounded-full bg-[#D4AF37] shadow-[0_0_10px_#D4AF37]" style="animation-delay: 0s;"></span>
+            <span class="fairy-bulb w-2 h-2 rounded-full bg-[#C85A3B] shadow-[0_0_10px_#C85A3B]" style="animation-delay: 0.4s;"></span>
+            <span class="fairy-bulb w-2.5 h-2.5 rounded-full bg-[#5E7A61] shadow-[0_0_10px_#5E7A61]" style="animation-delay: 0.8s;"></span>
+            <span class="fairy-bulb w-2.5 h-2.5 rounded-full bg-[#D4AF37] shadow-[0_0_10px_#D4AF37]" style="animation-delay: 1.2s;"></span>
+            <span class="fairy-bulb w-2 h-2 rounded-full bg-[#C85A3B] shadow-[0_0_10px_#C85A3B]" style="animation-delay: 1.6s;"></span>
+            <span class="fairy-bulb w-2.5 h-2.5 rounded-full bg-[#D4AF37] shadow-[0_0_10px_#D4AF37]" style="animation-delay: 0.3s;"></span>
+        </div>
+
+        <!-- Copos de nieve suaves y adornos flotantes -->
+        <div id="welcome-snow" class="absolute inset-0 overflow-hidden pointer-events-none">
+            <!-- Ramita de pino/acebo decorativa arriba izquierda -->
+            <svg class="animate-float absolute top-9 left-5 w-14 h-14 text-[#435945]/25" viewBox="0 0 64 64" fill="currentColor">
+                <path d="M32 6C18 16 12 32 22 48c8-6 18-16 22-30-6 10-14 18-20 22 2-12 6-24 8-34z"/>
+                <circle cx="24" cy="44" r="3.5" fill="#B83B3B" opacity="0.6"/>
+                <circle cx="30" cy="47" r="3" fill="#B83B3B" opacity="0.6"/>
+            </svg>
+            <!-- Estrella navideña sutil abajo derecha -->
+            <svg class="animate-float absolute bottom-10 right-6 w-14 h-14 text-[#D4AF37]/30" style="animation-delay: 1.5s;" viewBox="0 0 64 64" fill="currentColor">
+                <path d="M32 6l4.5 18.5L55 29l-18.5 4.5L32 52l-4.5-18.5L9 29l18.5-4.5z"/>
+            </svg>
+        </div>
+
+        <!-- Tarjeta central de bienvenida con animación escalonada -->
+        <div class="animate-card-in relative z-10 max-w-md w-full bg-[#FDFBF7]/94 backdrop-blur-md border border-[#DFD2BA] rounded-3xl p-6 sm:p-9 shadow-xl my-auto">
+            
+            <!-- Icono ilustrado de casita con detalle navideño -->
+            <div class="animate-step-1 animate-float relative mx-auto mb-4 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#EEF2EC] border border-[#D3DFD1] flex items-center justify-center shadow-inner">
+                <div class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-[#FDFBF7] border border-[#E5D9C5] shadow-sm flex items-center justify-center">
+                    <span class="text-xs sm:text-sm">🎄</span>
+                </div>
+                <svg class="w-9 h-9 sm:w-11 sm:h-11 text-[#5E7A61]" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 22L24 9L40 22" />
+                    <path d="M13 19V38H35V19" />
+                    <path d="M21 38V28H27V38" />
+                    <path d="M31 14V10H35V17" />
+                    <circle cx="9" cy="36" r="2.5" fill="#C85A3B" stroke="none"/>
+                    <circle cx="39" cy="36" r="2.5" fill="#D4AF37" stroke="none"/>
+                    <path d="M4 38H44" />
+                </svg>
+            </div>
+
+            <span class="animate-step-2 inline-flex items-center gap-1.5 px-3 py-1 mb-3 text-xs font-semibold tracking-widest uppercase rounded-full bg-[#F5ECE6] text-[#9E3F3B] border border-[#E8D5CE]">
+                <span>❄</span>
+                <span>Epílogo · Feliz Navidad</span>
+                <span>❄</span>
+            </span>
+
+            <h1 class="animate-step-3 font-serif-title text-3xl sm:text-4xl font-bold text-[#2B332C] leading-tight mb-2.5">
+                Y para finalizar...
+            </h1>
+
+            <p class="animate-step-3 text-sm sm:text-base text-[#5C665E] leading-relaxed mb-5">
+                Has llegado a la última página de nuestros recuerdos, pero nuestra historia acaba de empezar. Entra a descubrir lo que nos espera...
+            </p>
+
+            <button id="btn-enter" type="button" class="btn-glow w-full py-3.5 px-7 rounded-2xl bg-[#5E7A61] hover:bg-[#4E6851] active:scale-95 text-white font-semibold text-base transition-all duration-200 flex items-center justify-center gap-2.5 mx-auto cursor-pointer shadow-lg">
+                <span>Abrir nuestro rincón</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </button>
+        </div>
+    </section>
+
+
+    <!-- =====================================================================
+         PANTALLA 2: ESCENA 3D INTERACTIVA Y CONTROLES HUD
+    ====================================================================== -->
+    <div id="canvas-container"></div>
+
+    <div id="hud-3d" class="screen-layer screen-hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+        <!-- Barra superior: Título discreto y botón Día/Noche -->
+        <div class="flex items-start justify-between gap-2">
+            <div id="badge-title" class="glass-pill px-3.5 py-2.5 rounded-2xl shadow-sm pointer-events-auto transition-colors duration-500">
+                <p id="view-subtitle" class="text-[11px] font-medium opacity-75">Jardín 360° Interactivo</p>
+                <h2 id="view-heading" class="font-serif-title text-base sm:text-lg font-bold leading-none mt-0.5">Nuestro Futuro Hogar</h2>
+            </div>
+
+            <!-- Botón alternar Día / Noche -->
+            <button id="btn-day-night" type="button" class="glass-pill pointer-events-auto px-3.5 py-2.5 rounded-2xl shadow-md flex items-center gap-2 font-medium text-xs sm:text-sm transition-all duration-300 active:scale-95 cursor-pointer min-h-[42px]">
+                <span id="icon-day-night" class="text-base">🌙</span>
+                <span id="label-day-night">Modo Noche</span>
+            </button>
+        </div>
+
+        <!-- Bocadillo flotante cuando toca a los niños o a un gnomo -->
+        <div id="gnome-toast" class="opacity-0 scale-95 transition-all duration-300 mx-auto max-w-xs sm:max-w-sm pointer-events-none px-2">
+            <div class="glass-pill relative px-5 py-4 rounded-2xl shadow-xl text-center border-2 border-[#D4AF37]/60 pointer-events-auto">
+                <button id="btn-close-toast" aria-label="Cerrar mensaje" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/10 hover:bg-black/20 flex items-center justify-center text-xs font-bold text-[#2B332C] cursor-pointer">
+                    ✕
+                </button>
+                <div class="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#8C6239] mb-1.5">
+                    <span id="character-icon">🧙‍♂️</span>
+                    <span id="gnome-name">Gnomo del Jardín</span>
+                </div>
+                <p id="gnome-message" class="text-sm sm:text-base font-medium text-[#2B332C] leading-snug"></p>
+            </div>
+        </div>
+
+        <!-- Parte inferior: Ayuda táctil + Botón Finalizar -->
+        <div class="flex flex-col items-center gap-2.5 pb-1">
+            <div id="controls-hint" class="glass-pill px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-medium shadow-sm transition-opacity duration-700 text-center">
+                Gira 360° con el dedo · Toca a los niños o a los gnomos
+            </div>
+
+            <button id="btn-finish" class="pointer-events-auto w-full max-w-[220px] py-3.5 px-8 rounded-2xl bg-[#8C6239] hover:bg-[#734F2C] active:scale-95 text-white font-semibold text-base shadow-xl transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer border border-white/25 min-h-[48px]">
+                <span>Finalizar</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- =====================================================================
+         PANTALLA 3: DESENLACE FINAL (Polaroid con foto y frase romántica)
+    ====================================================================== -->
+    <section id="final-screen" class="screen-layer screen-hidden fixed inset-0 z-40 flex flex-col items-center justify-center p-5 sm:p-8 bg-[#1E2620]/55 backdrop-blur-md overflow-y-auto">
+        
+        <div id="petals-container" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
+
+        <div class="relative z-10 max-w-sm w-full bg-[#FDFBF7] p-4 sm:p-5 pb-8 rounded-2xl polaroid-shadow transform transition-all duration-700">
+            
+            <div class="relative w-full aspect-[4/4] rounded-xl overflow-hidden bg-[#EAE3D2] border border-[#DFD5C3]">
+                <img 
+                    id="couple-photo" 
+                    src="foto_pareja.jpg" 
+                    alt="Nuestra foto" 
+                    class="w-full h-full object-cover object-top transition-transform duration-700 hover:scale-105"
+                />
+            </div>
+
+            <div class="mt-6 px-2 text-center">
+                <p class="font-handwriting text-2xl sm:text-3xl text-[#2D332E] leading-snug">
+                    “Algún día será nuestra... con sus gnomos, sus flores y nosotros dentro.”
+                </p>
+                <div class="mt-3 flex items-center justify-center gap-2 text-xs text-[#8C6239] font-semibold tracking-wider uppercase">
+                    <span>✦</span>
+                    <span>Feliz Navidad, mi vida</span>
+                    <span>✦</span>
+                </div>
+            </div>
+        </div>
+
+        <button id="btn-back-garden" class="relative z-10 mt-6 px-5 py-2.5 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium backdrop-blur-sm transition-all cursor-pointer flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            <span>Volver al jardín</span>
+        </button>
+    </section>
+
+
+    <!-- =====================================================================
+         LÓGICA JAVASCRIPT Y ESCENA 3D (THREE.JS)
+    ====================================================================== -->
+    <script>
+        /**
+         * Ruta relativa a vuestra foto (coloca la foto junto a index.html con este nombre)
+         */
+        const FOTO_PAREJA_URL = "foto_pareja.jpg";
+
+        // Referencias DOM
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const hud3d = document.getElementById('hud-3d');
+        const finalScreen = document.getElementById('final-screen');
+        const btnEnter = document.getElementById('btn-enter');
+        const btnFinish = document.getElementById('btn-finish');
+        const btnBackGarden = document.getElementById('btn-back-garden');
+        const btnDayNight = document.getElementById('btn-day-night');
+        const iconDayNight = document.getElementById('icon-day-night');
+        const labelDayNight = document.getElementById('label-day-night');
+        const badgeTitle = document.getElementById('badge-title');
+        const controlsHint = document.getElementById('controls-hint');
+        const gnomeToast = document.getElementById('gnome-toast');
+        const btnCloseToast = document.getElementById('btn-close-toast');
+        const characterIconEl = document.getElementById('character-icon');
+        const gnomeNameEl = document.getElementById('gnome-name');
+        const gnomeMessageEl = document.getElementById('gnome-message');
+        const couplePhotoEl = document.getElementById('couple-photo');
+
+        // Generar copos de nieve suaves en dos profundidades en bienvenida
+        function initWelcomeSnow() {
+            const snowContainer = document.getElementById('welcome-snow');
+            for (let i = 0; i < 30; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snow-dot';
+                const isForeground = i % 3 === 0;
+                const size = isForeground ? (6 + Math.random() * 4) : (3 + Math.random() * 3);
+                flake.style.width = `${size}px`;
+                flake.style.height = `${size}px`;
+                flake.style.left = `${Math.random() * 100}%`;
+                flake.style.animationDuration = `${isForeground ? 6 + Math.random() * 4 : 9 + Math.random() * 6}s`;
+                flake.style.animationDelay = `${Math.random() * 7}s`;
+                snowContainer.appendChild(flake);
+            }
+        }
+        initWelcomeSnow();
+
+        couplePhotoEl.src = FOTO_PAREJA_URL;
+        couplePhotoEl.onerror = () => {
+            couplePhotoEl.src = "https://placehold.co/800x800/EAE3D2/5E7A61?text=Nuestra+Foto+Aqui";
+        };
+
+        // Variables globales de Three.js
+        let scene, camera, renderer, controls;
+        let isNight = false;
+        let gardenGroup;
+        let ambientLight, sunLight, moonLight;
+        let windowMaterials = [];
+        let lanternLights = [];
+        let lanternMeshes = [];
+        let smokeParticles = [];
+        let fireflies = [];
+        let interactiveCharacters = [];
+        let kidsList = [];
+        let solidObstacles = [];
+        let activeStoppedCharacter = null;
+        let starsGroup;
+        let toastTimeout;
+        let clock = new THREE.Clock();
+
+        const GNOME_DATA = [
+            {
+                icon: "🧙‍♂️",
+                name: "Gnomo Cafetero",
+                msg: "Este gnomo vigila que nunca nos falte café rico por las mañanas en el porche."
+            },
+            {
+                icon: "🧙‍♂️",
+                name: "Gnomo Jardinero",
+                msg: "Aquí plantaremos todas tus flores favoritas y cuidaremos el jardín juntos."
+            },
+            {
+                icon: "🧙‍♂️",
+                name: "Gnomo Guardián",
+                msg: "El guardián oficial de nuestras tardes de manta, peli y risas en el salón."
+            },
+            {
+                icon: "🧙‍♂️",
+                name: "Gnomo Soñador",
+                msg: "Bienvenidos a nuestro futuro hogar... ¡qué ganas de que se haga realidad!"
+            }
+        ];
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xCBE4F9);
+            scene.fog = new THREE.FogExp2(0xCBE4F9, 0.018);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+            camera.position.set(13, 9, 15);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.05;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.touches = {
+                ONE: THREE.TOUCH.ROTATE,
+                TWO: THREE.TOUCH.DOLLY_PAN
+            };
+            controls.maxPolarAngle = Math.PI / 2 - 0.06;
+            controls.minPolarAngle = 0.25;
+            controls.minDistance = 6;
+            controls.maxDistance = 26;
+            controls.target.set(0, 1.5, 0);
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.55;
+
+            const stopAutoRotate = () => {
+                controls.autoRotate = false;
+                controlsHint.style.opacity = '0';
+            };
+            controls.addEventListener('start', stopAutoRotate);
+
+            setupLights();
+
+            gardenGroup = new THREE.Group();
+            scene.add(gardenGroup);
+
+            solidObstacles = [];
+            buildTerrain();
+            buildCottage();
+            buildStonePath();
+            buildFence();
+            buildTreesAndBushes();
+            buildFlowersAndMushrooms();
+            buildGnomes();
+            buildLanterns();
+            buildKids();
+            buildSmokeAndFireflies();
+            buildStars();
+
+            window.addEventListener('resize', onWindowResize);
+            setupCharacterInteraction();
+
+            animate();
+        }
+
+        function setupLights() {
+            ambientLight = new THREE.HemisphereLight(0xFFFDF5, 0x5E7A61, 0.85);
+            scene.add(ambientLight);
+
+            sunLight = new THREE.DirectionalLight(0xFFF3D6, 1.25);
+            sunLight.position.set(14, 22, 12);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 1024;
+            sunLight.shadow.mapSize.height = 1024;
+            sunLight.shadow.camera.near = 2;
+            sunLight.shadow.camera.far = 50;
+            const d = 14;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            sunLight.shadow.bias = -0.001;
+            scene.add(sunLight);
+
+            moonLight = new THREE.DirectionalLight(0x7DA2FF, 0.0);
+            moonLight.position.set(-12, 18, -10);
+            scene.add(moonLight);
+        }
+
+        function buildTerrain() {
+            const grassGeo = new THREE.CylinderGeometry(11.5, 11.2, 0.8, 48);
+            const grassMat = new THREE.MeshStandardMaterial({
+                color: 0x6D9F5B,
+                roughness: 0.85,
+                flatShading: true
+            });
+            const grass = new THREE.Mesh(grassGeo, grassMat);
+            grass.position.y = -0.4;
+            grass.receiveShadow = true;
+            gardenGroup.add(grass);
+
+            const earthGeo = new THREE.CylinderGeometry(11.2, 8.5, 2.2, 32);
+            const earthMat = new THREE.MeshStandardMaterial({
+                color: 0x8B6B4A,
+                roughness: 0.95,
+                flatShading: true
+            });
+            const earth = new THREE.Mesh(earthGeo, earthMat);
+            earth.position.y = -1.9;
+            gardenGroup.add(earth);
+        }
+
+        function buildCottage() {
+            const houseGroup = new THREE.Group();
+            houseGroup.position.set(0, 0, -1.8);
+
+            // Registrar huella rectangular de la casa + porche con margen de seguridad para colisiones
+            solidObstacles.push({
+                type: 'box',
+                minX: -3.15,
+                maxX: 3.15,
+                minZ: -4.45,
+                maxZ: 1.25
+            });
+
+            const baseStone = new THREE.Mesh(
+                new THREE.BoxGeometry(5.2, 0.45, 4.4),
+                new THREE.MeshStandardMaterial({ color: 0x8E9296, roughness: 0.9 })
+            );
+            baseStone.position.y = 0.225;
+            baseStone.castShadow = true;
+            baseStone.receiveShadow = true;
+            houseGroup.add(baseStone);
+
+            const walls = new THREE.Mesh(
+                new THREE.BoxGeometry(4.8, 2.8, 4.0),
+                new THREE.MeshStandardMaterial({ color: 0xFAF3E6, roughness: 0.8 })
+            );
+            walls.position.y = 1.8;
+            walls.castShadow = true;
+            walls.receiveShadow = true;
+            houseGroup.add(walls);
+
+            const beamMat = new THREE.MeshStandardMaterial({ color: 0x6E472B, roughness: 0.85 });
+            const beamPositions = [
+                [-2.38, 1.8, 1.98], [2.38, 1.8, 1.98],
+                [-2.38, 1.8, -1.98], [2.38, 1.8, -1.98]
+            ];
+            beamPositions.forEach(pos => {
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.85, 0.22), beamMat);
+                beam.position.set(...pos);
+                beam.castShadow = true;
+                houseGroup.add(beam);
+            });
+
+            const roofMat = new THREE.MeshStandardMaterial({ color: 0xC85A3B, roughness: 0.75, flatShading: true });
+            const roofShape = new THREE.Shape();
+            roofShape.moveTo(-2.85, 0);
+            roofShape.lineTo(0, 2.1);
+            roofShape.lineTo(2.85, 0);
+            roofShape.closePath();
+
+            const extrudeSettings = { depth: 4.7, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.08, bevelThickness: 0.08 };
+            const roofGeo = new THREE.ExtrudeGeometry(roofShape, extrudeSettings);
+            const roof = new THREE.Mesh(roofGeo, roofMat);
+            roof.position.set(0, 3.15, -2.35);
+            roof.castShadow = true;
+            houseGroup.add(roof);
+
+            const chimney = new THREE.Mesh(
+                new THREE.BoxGeometry(0.75, 2.2, 0.75),
+                new THREE.MeshStandardMaterial({ color: 0x7D8287, roughness: 0.9 })
+            );
+            chimney.position.set(1.5, 4.3, -0.5);
+            chimney.castShadow = true;
+            houseGroup.add(chimney);
+
+            const chimneyTop = new THREE.Mesh(
+                new THREE.BoxGeometry(0.92, 0.2, 0.92),
+                new THREE.MeshStandardMaterial({ color: 0x5E6266, roughness: 0.9 })
+            );
+            chimneyTop.position.set(1.5, 5.4, -0.5);
+            houseGroup.add(chimneyTop);
+
+            const door = new THREE.Mesh(
+                new THREE.BoxGeometry(1.05, 1.85, 0.15),
+                new THREE.MeshStandardMaterial({ color: 0x7A4B2A, roughness: 0.7 })
+            );
+            door.position.set(0, 1.15, 2.02);
+            door.castShadow = true;
+            houseGroup.add(door);
+
+            const knob = new THREE.Mesh(
+                new THREE.SphereGeometry(0.08, 12, 12),
+                new THREE.MeshStandardMaterial({ color: 0xF4C430, metalness: 0.6, roughness: 0.3 })
+            );
+            knob.position.set(0.35, 1.12, 2.12);
+            houseGroup.add(knob);
+
+            const porchRoof = new THREE.Mesh(
+                new THREE.BoxGeometry(1.7, 0.14, 0.95),
+                roofMat
+            );
+            porchRoof.position.set(0, 2.25, 2.35);
+            porchRoof.rotation.x = 0.2;
+            porchRoof.castShadow = true;
+            houseGroup.add(porchRoof);
+
+            const step = new THREE.Mesh(
+                new THREE.BoxGeometry(1.5, 0.22, 0.7),
+                new THREE.MeshStandardMaterial({ color: 0x9E9A93, roughness: 0.9 })
+            );
+            step.position.set(0, 0.11, 2.35);
+            step.receiveShadow = true;
+            houseGroup.add(step);
+
+            const createWindow = (x, y, z, rotY = 0) => {
+                const winGroup = new THREE.Group();
+                winGroup.position.set(x, y, z);
+                winGroup.rotation.y = rotY;
+
+                const frame = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.95, 0.95, 0.12),
+                    beamMat
+                );
+                winGroup.add(frame);
+
+                const glassMat = new THREE.MeshStandardMaterial({
+                    color: 0xA8D5E5,
+                    emissive: 0xFFAE34,
+                    emissiveIntensity: 0.15,
+                    roughness: 0.2
+                });
+                windowMaterials.push(glassMat);
+
+                const glass = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.14), glassMat);
+                winGroup.add(glass);
+
+                const barH = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.07, 0.16), beamMat);
+                const barV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.16), beamMat);
+                winGroup.add(barH, barV);
+
+                const box = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.22, 0.28), beamMat);
+                box.position.set(0, -0.55, 0.12);
+                winGroup.add(box);
+
+                const fColors = [0xFF6B6B, 0xFFD93D, 0xFF8FB1];
+                for (let i = -0.3; i <= 0.3; i += 0.3) {
+                    const fl = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.11, 8, 8),
+                        new THREE.MeshStandardMaterial({ color: fColors[Math.floor(Math.random() * fColors.length)] })
+                    );
+                    fl.position.set(i, -0.4, 0.14);
+                    winGroup.add(fl);
+                }
+
+                houseGroup.add(winGroup);
+            };
+
+            createWindow(-1.45, 1.75, 2.01, 0);
+            createWindow(1.45, 1.75, 2.01, 0);
+            createWindow(-2.41, 1.75, 0.3, -Math.PI / 2);
+            createWindow(2.41, 1.75, 0.3, Math.PI / 2);
+
+            gardenGroup.add(houseGroup);
+        }
+
+        function buildStonePath() {
+            const stoneMat = new THREE.MeshStandardMaterial({ color: 0xB8B2A6, roughness: 0.9 });
+            const stones = [
+                { x: 0.0, z: 1.2, s: 0.55 },
+                { x: -0.25, z: 2.2, s: 0.5 },
+                { x: 0.15, z: 3.1, s: 0.6 },
+                { x: -0.1, z: 4.1, s: 0.52 },
+                { x: 0.25, z: 5.1, s: 0.58 },
+                { x: -0.15, z: 6.1, s: 0.5 },
+                { x: 0.1, z: 7.1, s: 0.62 },
+                { x: -0.05, z: 8.2, s: 0.55 },
+                { x: 0.05, z: 9.2, s: 0.52 }
+            ];
+
+            stones.forEach(st => {
+                const stone = new THREE.Mesh(
+                    new THREE.CylinderGeometry(st.s, st.s * 1.1, 0.1, 7),
+                    stoneMat
+                );
+                stone.position.set(st.x, 0.04, st.z);
+                stone.rotation.y = Math.random() * Math.PI;
+                stone.receiveShadow = true;
+                gardenGroup.add(stone);
+            });
+        }
+
+        function buildFence() {
+            const fenceMat = new THREE.MeshStandardMaterial({ color: 0x9C6F44, roughness: 0.85 });
+            const radius = 9.8;
+            const totalPosts = 34;
+
+            for (let i = 0; i < totalPosts; i++) {
+                const angle = (i / totalPosts) * Math.PI * 2;
+                const x = Math.sin(angle) * radius;
+                const z = Math.cos(angle) * radius;
+
+                if (z > 8.5 && Math.abs(x) < 1.8) continue;
+
+                const postGroup = new THREE.Group();
+                postGroup.position.set(x, 0, z);
+                postGroup.rotation.y = angle;
+
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.05, 0.18), fenceMat);
+                post.position.y = 0.52;
+                post.castShadow = true;
+                postGroup.add(post);
+
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.2, 4), fenceMat);
+                cap.position.y = 1.12;
+                cap.rotation.y = Math.PI / 4;
+                postGroup.add(cap);
+
+                const nextAngle = ((i + 1) / totalPosts) * Math.PI * 2;
+                const nextX = Math.sin(nextAngle) * radius;
+                const nextZ = Math.cos(nextAngle) * radius;
+
+                if (!(nextZ > 8.5 && Math.abs(nextX) < 1.8)) {
+                    const railTop = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.1, 0.08), fenceMat);
+                    railTop.position.set(0.9, 0.78, 0);
+                    railTop.castShadow = true;
+                    postGroup.add(railTop);
+
+                    const railBot = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.1, 0.08), fenceMat);
+                    railBot.position.set(0.9, 0.35, 0);
+                    railBot.castShadow = true;
+                    postGroup.add(railBot);
+                }
+
+                gardenGroup.add(postGroup);
+            }
+        }
+
+        function buildTreesAndBushes() {
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6D4C3D, roughness: 0.9 });
+            const leafColors = [0x4E8248, 0x5E9654, 0x3E6B3B];
+
+            const createTree = (x, z, scale = 1) => {
+                // Registrar árbol como obstáculo circular
+                solidObstacles.push({ type: 'circle', x, z, r: 0.95 * scale });
+
+                const tree = new THREE.Group();
+                tree.position.set(x, 0, z);
+                tree.scale.setScalar(scale);
+
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 1.8, 8), trunkMat);
+                trunk.position.y = 0.9;
+                trunk.castShadow = true;
+                tree.add(trunk);
+
+                const foliagePositions = [
+                    { y: 2.3, r: 1.35, c: leafColors[0] },
+                    { y: 3.3, r: 1.05, c: leafColors[1] },
+                    { y: 4.1, r: 0.7, c: leafColors[2] }
+                ];
+
+                foliagePositions.forEach(fp => {
+                    const crown = new THREE.Mesh(
+                        new THREE.IcosahedronGeometry(fp.r, 1),
+                        new THREE.MeshStandardMaterial({ color: fp.c, roughness: 0.8, flatShading: true })
+                    );
+                    crown.position.y = fp.y;
+                    crown.castShadow = true;
+                    tree.add(crown);
+                });
+
+                gardenGroup.add(tree);
+            };
+
+            createTree(-5.8, -4.5, 1.15);
+            createTree(6.2, -3.8, 1.05);
+            createTree(-6.5, 2.8, 0.9);
+            createTree(5.8, 4.2, 0.95);
+            createTree(0.5, -7.2, 1.2);
+
+            const bushCoords = [
+                [-3.2, 0.4], [3.2, 0.4], [-4.5, -1.5], [4.6, -1.2], [-2.5, 5.5], [3.5, 6.2]
+            ];
+            bushCoords.forEach(([bx, bz]) => {
+                // Registrar arbusto como obstáculo circular
+                solidObstacles.push({ type: 'circle', x: bx, z: bz, r: 1.05 });
+
+                const bush = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(0.65, 1),
+                    new THREE.MeshStandardMaterial({ color: 0x548C4E, roughness: 0.85, flatShading: true })
+                );
+                bush.position.set(bx, 0.45, bz);
+                bush.scale.set(1.2, 0.85, 1.1);
+                bush.castShadow = true;
+                gardenGroup.add(bush);
+            });
+        }
+
+        function buildFlowersAndMushrooms() {
+            const petalColors = [0xFF6B6B, 0xFFD93D, 0xFF8FB1, 0xA685E2, 0xFFFFFF, 0xFF9F43];
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x4A7C44 });
+            const centerMat = new THREE.MeshStandardMaterial({ color: 0xF9CA24 });
+
+            for (let i = 0; i < 75; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 2.5 + Math.random() * 6.6;
+                const x = Math.sin(angle) * dist;
+                const z = Math.cos(angle) * dist;
+
+                if (x > -3.1 && x < 3.1 && z > -4.3 && z < 0.8) continue;
+                if (Math.abs(x) < 0.95 && z > 0.5) continue;
+
+                const flower = new THREE.Group();
+                flower.position.set(x, 0, z);
+
+                const height = 0.28 + Math.random() * 0.22;
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, height, 5), stemMat);
+                stem.position.y = height / 2;
+                flower.add(stem);
+
+                const color = petalColors[Math.floor(Math.random() * petalColors.length)];
+                const petalMat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+
+                const head = new THREE.Group();
+                head.position.y = height;
+                head.rotation.x = 0.2;
+
+                const center = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), centerMat);
+                head.add(center);
+
+                for (let p = 0; p < 5; p++) {
+                    const pAngle = (p / 5) * Math.PI * 2;
+                    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), petalMat);
+                    petal.position.set(Math.cos(pAngle) * 0.1, 0, Math.sin(pAngle) * 0.1);
+                    petal.scale.set(1, 0.4, 1);
+                    head.add(petal);
+                }
+
+                flower.add(head);
+                gardenGroup.add(flower);
+            }
+
+            const mushroomSpots = [
+                [-4.2, 1.8], [-4.5, 2.1], [3.9, 2.4], [4.2, 2.2], [-2.8, -5.2]
+            ];
+            const capMat = new THREE.MeshStandardMaterial({ color: 0xE74C3C, roughness: 0.5 });
+            const stalkMat = new THREE.MeshStandardMaterial({ color: 0xFDF2E9, roughness: 0.8 });
+
+            mushroomSpots.forEach(([mx, mz]) => {
+                const mush = new THREE.Group();
+                mush.position.set(mx, 0, mz);
+                const s = 0.7 + Math.random() * 0.5;
+                mush.scale.setScalar(s);
+
+                const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.35, 8), stalkMat);
+                stalk.position.y = 0.17;
+                mush.add(stalk);
+
+                const cap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), capMat);
+                cap.position.y = 0.32;
+                cap.castShadow = true;
+                mush.add(cap);
+
+                gardenGroup.add(mush);
+            });
+        }
+
+        function buildGnomes() {
+            const gnomeConfigs = [
+                { x: -1.4, z: 2.3, rotY: 0.4, hatColor: 0xD63031, coatColor: 0x2E86DE, dataIdx: 0 },
+                { x: 2.3, z: 3.6, rotY: -0.6, hatColor: 0x0984E3, coatColor: 0xE17055, dataIdx: 1 },
+                { x: -3.6, z: 1.5, rotY: 0.8, hatColor: 0x00B894, coatColor: 0x6C5CE7, dataIdx: 2 },
+                { x: 1.5, z: 1.2, rotY: -0.3, hatColor: 0xE84393, coatColor: 0xFDCB6E, dataIdx: 3 }
+            ];
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xFAD3B2, roughness: 0.7 });
+            const beardMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.9 });
+            const bootMat = new THREE.MeshStandardMaterial({ color: 0x2D3436, roughness: 0.8 });
+
+            gnomeConfigs.forEach(cfg => {
+                // Registrar cada gnomo como obstáculo circular para que los niños no los atraviesen
+                solidObstacles.push({ type: 'circle', x: cfg.x, z: cfg.z, r: 0.75 });
+
+                const gnome = new THREE.Group();
+                gnome.position.set(cfg.x, 0, cfg.z);
+                gnome.rotation.y = cfg.rotY;
+
+                const bootL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), bootMat);
+                bootL.position.set(-0.12, 0.1, 0.06);
+                const bootR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), bootMat);
+                bootR.position.set(0.12, 0.1, 0.06);
+                gnome.add(bootL, bootR);
+
+                const body = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.22, 0.3, 0.55, 12),
+                    new THREE.MeshStandardMaterial({ color: cfg.coatColor, roughness: 0.75 })
+                );
+                body.position.y = 0.42;
+                body.castShadow = true;
+                gnome.add(body);
+
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 12), skinMat);
+                head.position.y = 0.82;
+                gnome.add(head);
+
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), skinMat);
+                nose.position.set(0, 0.81, 0.21);
+                gnome.add(nose);
+
+                const beard = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 10), beardMat);
+                beard.position.set(0, 0.62, 0.12);
+                beard.rotation.x = Math.PI - 0.2;
+                gnome.add(beard);
+
+                const hat = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.24, 0.65, 12),
+                    new THREE.MeshStandardMaterial({ color: cfg.hatColor, roughness: 0.65 })
+                );
+                hat.position.set(0, 1.22, -0.02);
+                hat.rotation.x = -0.12;
+                hat.castShadow = true;
+                gnome.add(hat);
+
+                gnome.userData = {
+                    type: 'gnome',
+                    baseY: 0,
+                    phase: Math.random() * Math.PI * 2,
+                    info: GNOME_DATA[cfg.dataIdx]
+                };
+
+                const hitBox = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.65, 0.65, 1.7, 8),
+                    new THREE.MeshBasicMaterial({ visible: false })
+                );
+                hitBox.position.y = 0.85;
+                gnome.add(hitBox);
+
+                gnome.traverse(child => {
+                    if (child.isMesh) {
+                        child.userData.parentCharacter = gnome;
+                    }
+                });
+
+                interactiveCharacters.push(gnome);
+                gardenGroup.add(gnome);
+            });
+        }
+
+        function buildLanterns() {
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x2F3640, roughness: 0.7 });
+            const lanternPositions = [
+                [-1.15, 3.6],
+                [1.15, 6.4]
+            ];
+
+            lanternPositions.forEach(([lx, lz]) => {
+                // Registrar farolillos como obstáculo circular
+                solidObstacles.push({ type: 'circle', x: lx, z: lz, r: 0.6 });
+
+                const lGroup = new THREE.Group();
+                lGroup.position.set(lx, 0, lz);
+
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.5, 8), poleMat);
+                pole.position.y = 0.75;
+                pole.castShadow = true;
+                lGroup.add(pole);
+
+                const bulbMat = new THREE.MeshStandardMaterial({
+                    color: 0xFFF3B0,
+                    emissive: 0xFFB703,
+                    emissiveIntensity: 0.1,
+                    roughness: 0.2
+                });
+                lanternMeshes.push(bulbMat);
+
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), bulbMat);
+                bulb.position.y = 1.68;
+                lGroup.add(bulb);
+
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.18, 8), poleMat);
+                cap.position.y = 1.88;
+                lGroup.add(cap);
+
+                const pointLight = new THREE.PointLight(0xFFB703, 0, 7);
+                pointLight.position.set(lx, 1.7, lz);
+                gardenGroup.add(pointLight);
+                lanternLights.push(pointLight);
+
+                gardenGroup.add(lGroup);
+            });
+        }
+
+        /**
+         * Resuelve colisiones en tiempo real para que los niños nunca atraviesen
+         * la casa, árboles, arbustos, gnomos, farolillos, la valla ni entre sí.
+         */
+        function resolveKidCollisions(pos, selfKid) {
+            const kidRadius = 0.45;
+            let x = pos.x;
+            let z = pos.z;
+
+            // Varias pasadas de resolución suave para evitar cualquier solapamiento
+            for (let pass = 0; pass < 2; pass++) {
+                // 1. Mantener dentro del perímetro de la valla (radio máximo 8.85)
+                const distOrigin = Math.hypot(x, z);
+                const maxGardenRadius = 8.85;
+                if (distOrigin > maxGardenRadius) {
+                    x = (x / distOrigin) * maxGardenRadius;
+                    z = (z / distOrigin) * maxGardenRadius;
+                }
+
+                // 2. Evitar obstáculos estáticos (casa, árboles, arbustos, gnomos, farolillos)
+                for (let i = 0; i < solidObstacles.length; i++) {
+                    const obs = solidObstacles[i];
+                    if (obs.type === 'box') {
+                        const closestX = Math.max(obs.minX, Math.min(x, obs.maxX));
+                        const closestZ = Math.max(obs.minZ, Math.min(z, obs.maxZ));
+                        const dx = x - closestX;
+                        const dz = z - closestZ;
+                        const distSq = dx * dx + dz * dz;
+
+                        if (distSq < kidRadius * kidRadius) {
+                            const dist = Math.sqrt(distSq) || 0.001;
+                            if (distSq === 0) {
+                                // Si por algún motivo cayera dentro, empujar hacia el frente (+Z)
+                                z = obs.maxZ + kidRadius;
+                            } else {
+                                const overlap = kidRadius - dist;
+                                x += (dx / dist) * overlap;
+                                z += (dz / dist) * overlap;
+                            }
+                        }
+                    } else if (obs.type === 'circle') {
+                        const dx = x - obs.x;
+                        const dz = z - obs.z;
+                        const dist = Math.hypot(dx, dz) || 0.001;
+                        const minDist = obs.r + kidRadius;
+                        if (dist < minDist) {
+                            const overlap = minDist - dist;
+                            x += (dx / dist) * overlap;
+                            z += (dz / dist) * overlap;
+                        }
+                    }
+                }
+
+                // 3. Evitar que la niña y el niño choquen entre ellos
+                for (let j = 0; j < kidsList.length; j++) {
+                    const other = kidsList[j];
+                    if (other === selfKid) continue;
+                    const dx = x - other.position.x;
+                    const dz = z - other.position.z;
+                    const dist = Math.hypot(dx, dz) || 0.001;
+                    const minPairDist = 0.85;
+                    if (dist < minPairDist) {
+                        const overlap = minPairDist - dist;
+                        x += (dx / dist) * overlap;
+                        z += (dz / dist) * overlap;
+                    }
+                }
+            }
+
+            return { x, z };
+        }
+
+        /**
+         * Construye a la niña y al niño corriendo por zonas despejadas del jardín
+         */
+        function buildKids() {
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xFAD3B2, roughness: 0.65 });
+            const hairBrownMat = new THREE.MeshStandardMaterial({ color: 0x5C3A21, roughness: 0.85 });
+            const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x2C1E16, roughness: 0.85 });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.6 });
+
+            function createChildModel({ isGirl, outfitColor, pantsColor, hairMat }) {
+                const root = new THREE.Group();
+
+                const legGeo = new THREE.CylinderGeometry(0.075, 0.065, 0.36, 8);
+                const legL = new THREE.Group();
+                legL.position.set(-0.1, 0.42, 0);
+                const legLMesh = new THREE.Mesh(legGeo, skinMat);
+                legLMesh.position.y = -0.16;
+                const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.2), shoeMat);
+                shoeL.position.set(0, -0.34, 0.03);
+                legL.add(legLMesh, shoeL);
+
+                const legR = new THREE.Group();
+                legR.position.set(0.1, 0.42, 0);
+                const legRMesh = new THREE.Mesh(legGeo, skinMat);
+                legRMesh.position.y = -0.16;
+                const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.2), shoeMat);
+                shoeR.position.set(0, -0.34, 0.03);
+                legR.add(legRMesh, shoeR);
+
+                root.add(legL, legR);
+
+                const outfitMat = new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.7 });
+                if (isGirl) {
+                    const dress = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.16, 0.3, 0.52, 12),
+                        outfitMat
+                    );
+                    dress.position.y = 0.64;
+                    dress.castShadow = true;
+                    root.add(dress);
+                } else {
+                    const shirt = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.17, 0.19, 0.34, 12),
+                        outfitMat
+                    );
+                    shirt.position.y = 0.72;
+                    shirt.castShadow = true;
+
+                    const shorts = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.19, 0.2, 0.2, 12),
+                        new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8 })
+                    );
+                    shorts.position.y = 0.48;
+                    shorts.castShadow = true;
+                    root.add(shirt, shorts);
+                }
+
+                const armGeo = new THREE.CylinderGeometry(0.055, 0.05, 0.32, 8);
+                const armL = new THREE.Group();
+                armL.position.set(-0.22, 0.84, 0);
+                const armLMesh = new THREE.Mesh(armGeo, skinMat);
+                armLMesh.position.y = -0.14;
+                armL.add(armLMesh);
+
+                const armR = new THREE.Group();
+                armR.position.set(0.22, 0.84, 0);
+                const armRMesh = new THREE.Mesh(armGeo, skinMat);
+                armRMesh.position.y = -0.14;
+                armR.add(armRMesh);
+
+                root.add(armL, armR);
+
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14), skinMat);
+                head.position.y = 1.12;
+                head.castShadow = true;
+                root.add(head);
+
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+                const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), eyeMat);
+                eyeL.position.set(-0.075, 1.14, 0.21);
+                const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), eyeMat);
+                eyeR.position.set(0.075, 1.14, 0.21);
+                root.add(eyeL, eyeR);
+
+                const hairCap = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.24, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+                    hairMat
+                );
+                hairCap.position.set(0, 1.14, -0.02);
+                hairCap.rotation.x = -0.25;
+                root.add(hairCap);
+
+                if (isGirl) {
+                    const pigtailL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), hairMat);
+                    pigtailL.position.set(-0.24, 1.16, -0.05);
+                    const pigtailR = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), hairMat);
+                    pigtailR.position.set(0.24, 1.16, -0.05);
+                    const bow = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.14, 0.06, 0.06),
+                        new THREE.MeshStandardMaterial({ color: 0xFF6B81 })
+                    );
+                    bow.position.set(0, 1.35, 0.06);
+                    root.add(pigtailL, pigtailR, bow);
+                } else {
+                    const cap = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.245, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.45),
+                        new THREE.MeshStandardMaterial({ color: 0x3B82F6, roughness: 0.7 })
+                    );
+                    cap.position.set(0, 1.16, 0);
+                    const visor = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.22, 0.03, 0.16),
+                        new THREE.MeshStandardMaterial({ color: 0x2563EB })
+                    );
+                    visor.position.set(0, 1.24, 0.24);
+                    visor.rotation.x = 0.15;
+                    root.add(cap, visor);
+                }
+
+                const hitBox = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.75, 0.75, 1.8, 8),
+                    new THREE.MeshBasicMaterial({ visible: false })
+                );
+                hitBox.position.y = 0.85;
+                root.add(hitBox);
+
+                return { root, legL, legR, armL, armR };
+            }
+
+            // 1. La Niña: recorre un circuito amplio alrededor de todo el jardín exterior
+            const girlParts = createChildModel({
+                isGirl: true,
+                outfitColor: 0xF28482,
+                hairMat: hairBrownMat
+            });
+
+            girlParts.root.userData = {
+                type: 'kid',
+                parts: girlParts,
+                runTime: 0.4,
+                speed: 0.95,
+                isStopped: false,
+                stopTimer: 0,
+                getDesiredPoint: (t) => ({
+                    x: Math.cos(t) * 6.8,
+                    z: 0.5 + Math.sin(t) * 6.6
+                }),
+                info: {
+                    icon: "👧",
+                    name: "Niña",
+                    msg: "¡Hola mamá! ¿A que es precioso nuestro jardín? ¡Ven a jugar conmigo!"
+                }
+            };
+
+            // 2. El Niño: corre por la pradera delantera haciendo un circuito en forma de 8 suave
+            const boyParts = createChildModel({
+                isGirl: false,
+                outfitColor: 0x84A59D,
+                pantsColor: 0x3D5A80,
+                hairMat: hairDarkMat
+            });
+
+            boyParts.root.userData = {
+                type: 'kid',
+                parts: boyParts,
+                runTime: 1.2,
+                speed: 0.85,
+                isStopped: false,
+                stopTimer: 0,
+                getDesiredPoint: (t) => ({
+                    x: Math.sin(t) * 4.4,
+                    z: 4.8 + Math.sin(t * 2) * 1.9
+                }),
+                info: {
+                    icon: "👦",
+                    name: "Niño",
+                    msg: "¡Hola mamá, qué tal! Papá y yo estábamos cuidando las flores para ti."
+                }
+            };
+
+            [girlParts.root, boyParts.root].forEach(kid => {
+                const startRaw = kid.userData.getDesiredPoint(kid.userData.runTime);
+                const safePos = resolveKidCollisions(startRaw, kid);
+                kid.position.set(safePos.x, 0, safePos.z);
+
+                kid.traverse(child => {
+                    if (child.isMesh) {
+                        child.userData.parentCharacter = kid;
+                    }
+                });
+
+                kidsList.push(kid);
+                interactiveCharacters.push(kid);
+                scene.add(kid);
+            });
+        }
+
+        function setupCharacterInteraction() {
+            const raycaster = new THREE.Raycaster();
+            const pointer = new THREE.Vector2();
+            let downPos = { x: 0, y: 0 };
+
+            const domElem = renderer.domElement;
+
+            domElem.addEventListener('pointerdown', (e) => {
+                downPos = { x: e.clientX, y: e.clientY };
+            });
+
+            domElem.addEventListener('pointerup', (e) => {
+                const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+                if (dist > 12) return;
+
+                pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+                pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                raycaster.setFromCamera(pointer, camera);
+
+                // Comprobar si tocó a los niños o a algún gnomo
+                const intersects = raycaster.intersectObjects(interactiveCharacters, true);
+                if (intersects.length > 0) {
+                    const hitChar = intersects[0].object.userData.parentCharacter;
+                    if (hitChar && hitChar.userData.info) {
+                        triggerCharacterReaction(hitChar);
+                    }
+                }
+            });
+        }
+
+        function triggerCharacterReaction(character) {
+            if (activeStoppedCharacter && activeStoppedCharacter !== character) {
+                activeStoppedCharacter.userData.isStopped = false;
+            }
+
+            if (character.userData.type === 'gnome') {
+                character.userData.jumpTime = 1.0;
+                activeStoppedCharacter = null;
+            } else if (character.userData.type === 'kid') {
+                character.userData.isStopped = true;
+                character.userData.stopTimer = 5.0;
+                activeStoppedCharacter = character;
+
+                const dx = camera.position.x - character.position.x;
+                const dz = camera.position.z - character.position.z;
+                character.rotation.y = Math.atan2(dx, dz);
+            }
+
+            characterIconEl.textContent = character.userData.info.icon || "🧙‍♂️";
+            gnomeNameEl.textContent = character.userData.info.name;
+            gnomeMessageEl.textContent = `“${character.userData.info.msg}”`;
+            gnomeToast.classList.remove('opacity-0', 'scale-95');
+            gnomeToast.classList.add('opacity-100', 'scale-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                hideCharacterToast();
+            }, 5000);
+        }
+
+        function hideCharacterToast() {
+            gnomeToast.classList.remove('opacity-100', 'scale-100');
+            gnomeToast.classList.add('opacity-0', 'scale-95');
+            if (activeStoppedCharacter) {
+                activeStoppedCharacter.userData.isStopped = false;
+                activeStoppedCharacter = null;
+            }
+        }
+
+        btnCloseToast.addEventListener('click', (e) => {
+            e.stopPropagation();
+            clearTimeout(toastTimeout);
+            hideCharacterToast();
+        });
+
+        function buildSmokeAndFireflies() {
+            const smokeMat = new THREE.MeshStandardMaterial({
+                color: 0xFFFFFF,
+                transparent: true,
+                opacity: 0.55,
+                roughness: 1
+            });
+
+            for (let i = 0; i < 14; i++) {
+                const puff = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), smokeMat.clone());
+                puff.position.set(1.5, 5.5 + i * 0.35, -2.3);
+                puff.userData = {
+                    progress: i / 14,
+                    offsetX: (Math.random() - 0.5) * 0.2
+                };
+                smokeParticles.push(puff);
+                scene.add(puff);
+            }
+
+            const fireflyMat = new THREE.MeshBasicMaterial({
+                color: 0xE2FF66,
+                transparent: true,
+                opacity: 0
+            });
+
+            for (let i = 0; i < 28; i++) {
+                const fly = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), fireflyMat.clone());
+                const angle = Math.random() * Math.PI * 2;
+                const rad = 2 + Math.random() * 7;
+                fly.position.set(Math.sin(angle) * rad, 0.8 + Math.random() * 2.5, Math.cos(angle) * rad);
+                fly.userData = {
+                    basePos: fly.position.clone(),
+                    speed: 0.8 + Math.random() * 1.2,
+                    phase: Math.random() * Math.PI * 2
+                };
+                fireflies.push(fly);
+                scene.add(fly);
+            }
+        }
+
+        function buildStars() {
+            starsGroup = new THREE.Group();
+            const starGeo = new THREE.BufferGeometry();
+            const starCount = 260;
+            const positions = new Float32Array(starCount * 3);
+
+            for (let i = 0; i < starCount; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(Math.random() * 0.85);
+                const r = 55;
+                positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                positions[i * 3 + 1] = r * Math.cos(phi);
+                positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+            }
+
+            starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const starMat = new THREE.PointsMaterial({
+                color: 0xFFFDF0,
+                size: 0.45,
+                transparent: true,
+                opacity: 0
+            });
+
+            const stars = new THREE.Points(starGeo, starMat);
+            starsGroup.add(stars);
+            starsGroup.userData.material = starMat;
+            scene.add(starsGroup);
+        }
+
+        function toggleDayNight() {
+            isNight = !isNight;
+
+            if (isNight) {
+                scene.background = new THREE.Color(0x0F172A);
+                scene.fog.color = new THREE.Color(0x0F172A);
+                ambientLight.intensity = 0.25;
+                sunLight.intensity = 0.05;
+                moonLight.intensity = 0.65;
+
+                windowMaterials.forEach(mat => mat.emissiveIntensity = 1.35);
+                lanternMeshes.forEach(mat => mat.emissiveIntensity = 1.6);
+                lanternLights.forEach(light => light.intensity = 1.8);
+                starsGroup.userData.material.opacity = 0.9;
+
+                iconDayNight.textContent = "☀️";
+                labelDayNight.textContent = "Modo Día";
+                btnDayNight.classList.replace('glass-pill', 'glass-dark');
+                badgeTitle.classList.replace('glass-pill', 'glass-dark');
+                controlsHint.classList.replace('glass-pill', 'glass-dark');
+            } else {
+                scene.background = new THREE.Color(0xCBE4F9);
+                scene.fog.color = new THREE.Color(0xCBE4F9);
+                ambientLight.intensity = 0.85;
+                sunLight.intensity = 1.25;
+                moonLight.intensity = 0.0;
+
+                windowMaterials.forEach(mat => mat.emissiveIntensity = 0.15);
+                lanternMeshes.forEach(mat => mat.emissiveIntensity = 0.1);
+                lanternLights.forEach(light => light.intensity = 0);
+                starsGroup.userData.material.opacity = 0;
+
+                iconDayNight.textContent = "🌙";
+                labelDayNight.textContent = "Modo Noche";
+                btnDayNight.classList.replace('glass-dark', 'glass-pill');
+                badgeTitle.classList.replace('glass-dark', 'glass-pill');
+                controlsHint.classList.replace('glass-dark', 'glass-pill');
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Animar humo de la chimenea
+            smokeParticles.forEach(puff => {
+                puff.userData.progress += dt * 0.22;
+                if (puff.userData.progress > 1) puff.userData.progress = 0;
+
+                const p = puff.userData.progress;
+                puff.position.y = 5.45 + p * 3.2;
+                puff.position.x = 1.5 + Math.sin(elapsed * 1.5 + p * 5) * 0.22 + puff.userData.offsetX;
+                puff.position.z = -2.3 + Math.cos(elapsed * 1.2 + p * 4) * 0.15;
+
+                const scale = 0.6 + p * 1.5;
+                puff.scale.setScalar(scale);
+                puff.material.opacity = Math.sin(p * Math.PI) * 0.5;
+            });
+
+            // 2. Animar balanceo y salto de los gnomos
+            interactiveCharacters.forEach(char => {
+                if (char.userData.type === 'gnome') {
+                    char.rotation.z = Math.sin(elapsed * 2 + char.userData.phase) * 0.04;
+                    if (char.userData.jumpTime > 0) {
+                        char.userData.jumpTime -= dt * 2.2;
+                        char.position.y = Math.max(0, Math.sin(char.userData.jumpTime * Math.PI) * 0.45);
+                    } else {
+                        char.position.y = 0;
+                    }
+                }
+            });
+
+            // 2b. Animar a la niña y al niño corriendo sin atravesar ningún obstáculo
+            kidsList.forEach(kid => {
+                const data = kid.userData;
+                const { legL, legR, armL, armR } = data.parts;
+
+                if (data.isStopped) {
+                    data.stopTimer -= dt;
+                    if (data.stopTimer <= 0) {
+                        data.isStopped = false;
+                        if (activeStoppedCharacter === kid) activeStoppedCharacter = null;
+                    } else {
+                        const dx = camera.position.x - kid.position.x;
+                        const dz = camera.position.z - kid.position.z;
+                        kid.rotation.y = Math.atan2(dx, dz);
+                        kid.position.y = 0;
+                        legL.rotation.x = 0;
+                        legR.rotation.x = 0;
+                        armL.rotation.x = 0;
+                        armR.rotation.x = 0;
+                        armR.rotation.z = 2.4 + Math.sin(elapsed * 9) * 0.25;
+                        return;
+                    }
+                }
+
+                data.runTime += dt * data.speed * 0.36;
+                const desiredPos = data.getDesiredPoint(data.runTime);
+                const safePos = resolveKidCollisions(desiredPos, kid);
+
+                const moveDx = safePos.x - kid.position.x;
+                const moveDz = safePos.z - kid.position.z;
+
+                kid.position.x = safePos.x;
+                kid.position.z = safePos.z;
+
+                // Girar suavemente hacia la dirección real del movimiento
+                if (Math.hypot(moveDx, moveDz) > 0.001) {
+                    const targetAngle = Math.atan2(moveDx, moveDz);
+                    let angleDiff = targetAngle - kid.rotation.y;
+                    while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                    while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                    kid.rotation.y += angleDiff * 0.25;
+                }
+
+                // Ciclo de carrera alegre
+                const stride = elapsed * 11;
+                kid.position.y = Math.abs(Math.sin(stride)) * 0.09;
+                legL.rotation.x = Math.sin(stride) * 0.75;
+                legR.rotation.x = -Math.sin(stride) * 0.75;
+                armL.rotation.x = -Math.sin(stride) * 0.65;
+                armR.rotation.x = Math.sin(stride) * 0.65;
+                armR.rotation.z = 0;
+            });
+
+            // 3. Animar luciérnagas en modo noche
+            fireflies.forEach(fly => {
+                const targetOpacity = isNight ? (0.4 + Math.sin(elapsed * 3 + fly.userData.phase) * 0.5) : 0;
+                fly.material.opacity += (targetOpacity - fly.material.opacity) * 0.08;
+
+                if (isNight) {
+                    fly.position.y = fly.userData.basePos.y + Math.sin(elapsed * fly.userData.speed + fly.userData.phase) * 0.35;
+                    fly.position.x = fly.userData.basePos.x + Math.cos(elapsed * 0.8 + fly.userData.phase) * 0.25;
+                }
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function spawnPetals() {
+            const container = document.getElementById('petals-container');
+            container.innerHTML = '';
+            const colors = ['#FADADD', '#FFE5B4', '#E2ECE9', '#FFF1E6'];
+
+            for (let i = 0; i < 18; i++) {
+                const petal = document.createElement('div');
+                petal.className = 'petal';
+                const size = 10 + Math.random() * 10;
+                petal.style.width = `${size}px`;
+                petal.style.height = `${size * 0.7}px`;
+                petal.style.backgroundColor = colors[i % colors.length];
+                petal.style.borderRadius = '60% 40% 60% 40%';
+                petal.style.left = `${Math.random() * 100}%`;
+                petal.style.animationDuration = `${6 + Math.random() * 6}s`;
+                petal.style.animationDelay = `${Math.random() * 4}s`;
+                container.appendChild(petal);
+            }
+        }
+
+        // Navegación entre pantallas
+        let sceneInitialized = false;
+
+        btnEnter.addEventListener('click', () => {
+            if (!sceneInitialized) {
+                init3D();
+                sceneInitialized = true;
+            }
+            welcomeScreen.classList.add('screen-hidden');
+            hud3d.classList.remove('screen-hidden');
+        });
+
+        btnDayNight.addEventListener('click', toggleDayNight);
+
+        btnFinish.addEventListener('click', () => {
+            hud3d.classList.add('screen-hidden');
+            finalScreen.classList.remove('screen-hidden');
+            spawnPetals();
+        });
+
+        btnBackGarden.addEventListener('click', () => {
+            finalScreen.classList.add('screen-hidden');
+            hud3d.classList.remove('screen-hidden');
+        });
+    </script>
+</body>
+</html>
